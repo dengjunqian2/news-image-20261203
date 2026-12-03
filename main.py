@@ -23,9 +23,9 @@ SEA = (214, 231, 240)
 LAND = (232, 226, 205)
 GOLD = (176, 132, 52)
 
-AS_OF = "15:00 UTC"
+AS_OF = "16:00 UTC"
 DATE_LINE = "THURSDAY, 3 DECEMBER 2026"
-STORY_COUNT = 50
+STORY_COUNT = 55
 
 SERIF = "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf"
 SERIF_B = "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf"
@@ -239,31 +239,35 @@ def panel_tanker(w, h):
 
 
 def panel_chart(w, h):
-    """BRK.B: Tue close $575.96, Wed 9:52 a.m. low $567.13, Wed close higher.
-    Real anchor points; y-axis $567 / $572 / $577. Line starts on the axis."""
+    """BRK.B: Tue close $575.96, Wed open $571.40, Wed low about $569,
+    Wed 10:54 a.m. $569.40 (Finnhub). Correction to v4: the $567.13 low
+    was Tuesday's, not Wednesday's, and Wednesday closed down ~1%,
+    not up — the day's high was $573.30, so $576 was never reached.
+    Real anchor points; y-axis $577 / $573 / $569. Line starts on axis."""
     img = Image.new("RGB", (w, h), (248, 246, 238))
     d = ImageDraw.Draw(img)
 
     def py(price):
-        return 38 - (price - 566.0) * 30.0 / 11.0
+        return 38 - (price - 568.0) * 30.0 / 9.0
 
     # grid + y-axis labels
-    for price, gy in ((577, 8), (572, 22), (567, 35)):
+    for price, gy in ((577, 8), (573, 21), (569, 35)):
         d.line([(34, gy), (w - 8, gy)], fill=(222, 218, 206), width=1)
         d.text((4, gy - 5), "$%d" % price, font=sans(8), fill=GREY)
     # axes
     d.line([(34, 8), (34, 38)], fill=GREY, width=1)
     d.line([(34, 38), (w - 8, 38)], fill=GREY, width=1)
-    # line: Tue close -> Wed low -> Wed close (all inside the plot area)
-    pts = [(34, py(575.96)), (170, py(567.13)), (w - 8, py(576.0))]
+    # line: Tue close -> Wed open -> Wed low -> Wed 10:54 a.m.
+    pts = [(34, py(575.96)), (130, py(571.40)), (220, py(569.0)),
+           (w - 8, py(569.40))]
     d.line(pts, fill=DARKRED, width=3, joint="curve")
     for (px, pyv) in pts:
         d.ellipse([px - 3, pyv - 3, px + 3, pyv + 3], fill=DARKRED)
     d.text((38, h - 20), "TUE", font=sans(8), fill=GREY)
     d.text((w - 40, h - 20), "WED", font=sans(8), fill=GREY)
-    d.text((w - 78, 2), "BRK.B +", font=sans(10, bold=True), fill=DARKRED)
+    d.text((w - 78, 2), "BRK.B -1%", font=sans(10, bold=True), fill=DARKRED)
     d.rectangle([0, h - 12, w, h], fill=(0, 0, 0))
-    d.text((8, h - 11), "BERKSHIRE DIPS, THEN CLOSES HIGHER",
+    d.text((8, h - 11), "BERKSHIRE FALLS ON WEDNESDAY",
            font=sans(9, bold=True), fill=(255, 255, 255))
     return img
 
@@ -331,7 +335,7 @@ def draw_row2(d):
         d, 356, 684, y, "BUFFETT — 1930–2026",
         "The Oracle dies at 96",
         ["Berkshire: Buffett died peacefully Tuesday.",
-         "Shares dip to $567.13, then close higher.",
+         "Shares fall to $569, down about 1%.",
          "Succession settled: Abel runs it, Howard chairs it."],
         panel_chart(pw, ph))
     draw_row2_box(
@@ -537,10 +541,10 @@ def draw_map_strip(d):
     d.text((20, 586), line1, font=lf, fill=INK)
     d.text((20, 600), line2, font=lf, fill=INK)
     # right column: 2x2 grid of small panels
-    d._image.paste(panel_ship(164, 60), (672, 470))
-    d._image.paste(panel_capitol(164, 60), (840, 470))
-    d._image.paste(panel_football(164, 60), (672, 534))
-    d._image.paste(panel_satellite(164, 60), (840, 534))
+    d._image.paste(panel_ship(164, 66), (672, 470))
+    d._image.paste(panel_capitol(164, 66), (840, 470))
+    d._image.paste(panel_football(164, 66), (672, 540))
+    d._image.paste(panel_satellite(164, 66), (840, 540))
 
 
 # ---------------------------------------------------------------- timeline
@@ -584,6 +588,7 @@ REGIONS = [
         "Eisenkot set to unseat Netanyahu",
         "Syria embassy reopens in Ankara",
         "Le Pen vows to un-recognise Palestine",
+        "Beirut protests over Hezbollah court case",
     ]),
     ("ASIA-PACIFIC", [
         "Kim ends first state visit to China",
@@ -592,6 +597,7 @@ REGIONS = [
         "India expands its legislatures",
         "Freighter ashore off Istanbul",
         "Bougainville bid rejected",
+        "Israel, India resume free-trade talks",
     ]),
     ("AFRICA", [
         "112 bodies in Cape Town warehouse",
@@ -608,6 +614,7 @@ REGIONS = [
         "500+ on trial in El Salvador",
         "Canada systems offline after hack",
         "Virginia hiring lapses leave staff unscreened",
+        "Brazil factory output falls in October",
     ]),
     ("TECH & MARKETS", [
         "Google launches Gemini 4 Live",
@@ -616,6 +623,7 @@ REGIONS = [
         "Salesforce outlook disappoints",
         "US orders patch of server flaw",
         "UK probes AI cyberattack on pensions dept",
+        "Anthropic to open AI lab in India in 2027",
     ]),
     ("SPORT & CULTURE", [
         "Barnes double sinks Man Utd 2–1",
@@ -633,6 +641,7 @@ TICKER = [
     "Army review: radars missed Kuwait drone attack",
     "UK bans smart glasses in Parliament",
     "Germany summons Russia envoy over Kyiv",
+    "Russia hits arms ships in Black Sea",
 ]
 
 
@@ -656,7 +665,7 @@ def draw_regions(d):
     y0 = 692
     col_w = 322
     xs = [20, 350, 680]
-    row_h = 114
+    row_h = 120
     for row in range(2):
         for col in range(3):
             title, items = REGIONS[row * 3 + col]
@@ -666,8 +675,8 @@ def draw_regions(d):
 
 # ---------------------------------------------------------------- ticker
 def draw_ticker(d):
-    y0 = 936
-    d.rectangle([20, y0, W - 20, 1000], fill=(0, 0, 0))
+    y0 = 948
+    d.rectangle([20, y0, W - 20, 1012], fill=(0, 0, 0))
     d.text((32, y0 + 8), "TICKER", font=sans(12, bold=True), fill=(232, 60, 90))
     tf = sans(11)
     line1 = "   •   ".join(TICKER[:3])
