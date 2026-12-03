@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""News-image v4: one-day world news front page for 3 December 2026.
+"""News-image v6: one-day world news front page for 3 December 2026.
 Draws everything with PIL from data written in this file. No network,
 no clock, no randomness: two runs produce byte-identical output.
 Writes entry.png (1024x1024, <=1 MiB) to $MAKEFUN_OUTPUT_DIR or /output.
@@ -25,7 +25,7 @@ GOLD = (176, 132, 52)
 
 AS_OF = "16:00 UTC"
 DATE_LINE = "THURSDAY, 3 DECEMBER 2026"
-STORY_COUNT = 55
+STORY_COUNT = 58
 
 SERIF = "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf"
 SERIF_B = "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf"
@@ -239,11 +239,13 @@ def panel_tanker(w, h):
 
 
 def panel_chart(w, h):
-    """BRK.B: Tue close $575.96, Wed open $571.40, Wed low about $569,
-    Wed 10:54 a.m. $569.40 (Finnhub). Correction to v4: the $567.13 low
-    was Tuesday's, not Wednesday's, and Wednesday closed down ~1%,
-    not up — the day's high was $573.30, so $576 was never reached.
-    Real anchor points; y-axis $577 / $573 / $569. Line starts on axis."""
+    """BRK.B: Wed close $575.96 (+0.39%), Thu open $571.40,
+    Thu low about $569, Thu 10:54 a.m. $569.40. Correction to v5: v5's
+    day labels were one day late — $575.96 is the Wednesday Dec 2
+    close (Tue Dec 1 close was $573.72), and the session points are
+    Thursday Dec 3, not Wednesday's; the $567.13 low belongs to
+    Wednesday Dec 2. Real anchor points; y-axis $577 / $573 / $569.
+    Line starts on axis."""
     img = Image.new("RGB", (w, h), (248, 246, 238))
     d = ImageDraw.Draw(img)
 
@@ -257,17 +259,17 @@ def panel_chart(w, h):
     # axes
     d.line([(34, 8), (34, 38)], fill=GREY, width=1)
     d.line([(34, 38), (w - 8, 38)], fill=GREY, width=1)
-    # line: Tue close -> Wed open -> Wed low -> Wed 10:54 a.m.
+    # line: Wed close -> Thu open -> Thu low -> Thu 10:54 a.m.
     pts = [(34, py(575.96)), (130, py(571.40)), (220, py(569.0)),
            (w - 8, py(569.40))]
     d.line(pts, fill=DARKRED, width=3, joint="curve")
     for (px, pyv) in pts:
         d.ellipse([px - 3, pyv - 3, px + 3, pyv + 3], fill=DARKRED)
-    d.text((38, h - 20), "TUE", font=sans(8), fill=GREY)
-    d.text((w - 40, h - 20), "WED", font=sans(8), fill=GREY)
+    d.text((38, h - 20), "WED", font=sans(8), fill=GREY)
+    d.text((w - 40, h - 20), "THU", font=sans(8), fill=GREY)
     d.text((w - 78, 2), "BRK.B -1%", font=sans(10, bold=True), fill=DARKRED)
     d.rectangle([0, h - 12, w, h], fill=(0, 0, 0))
-    d.text((8, h - 11), "BERKSHIRE FALLS ON WEDNESDAY",
+    d.text((8, h - 11), "BERKSHIRE FALLS ON THURSDAY",
            font=sans(9, bold=True), fill=(255, 255, 255))
     return img
 
@@ -550,7 +552,7 @@ def draw_map_strip(d):
 # ---------------------------------------------------------------- timeline
 TIMELINE = [
     ("02:09", "Newcastle 2–1 Man Utd"),
-    ("03:19", "Berkshire shares rise"),
+    ("03:19", "Berkshire rises Wed"),
     ("06:02", "Arsenal held 1–1"),
     ("06:50", "Kyiv mall blast reported"),
     ("07:14", "Three bodies in rubble"),
@@ -606,6 +608,7 @@ REGIONS = [
         "S. Sudan parties threaten boycott",
         "Rwanda rolls out HIV jab",
         "Jose Chameleone dies at 47",
+        "Gambia migrants hope vote brings jobs",
     ]),
     ("AMERICAS", [
         "Senate passes Epstein files bill",
@@ -632,6 +635,7 @@ REGIONS = [
         "Bad Bunny tops Wrapped a 5th time",
         "No police cover for Harry, Meghan",
         "Haaland's 100th home goal in City win",
+        "Hakimi, Chawinga win CAF awards",
     ]),
 ]
 
@@ -642,6 +646,7 @@ TICKER = [
     "UK bans smart glasses in Parliament",
     "Germany summons Russia envoy over Kyiv",
     "Russia hits arms ships in Black Sea",
+    "Papua unrest kills 17",
 ]
 
 
