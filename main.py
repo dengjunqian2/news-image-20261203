@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""News-image v3: one-day world news front page for 3 December 2026.
+"""News-image v4: one-day world news front page for 3 December 2026.
 Draws everything with PIL from data written in this file. No network,
 no clock, no randomness: two runs produce byte-identical output.
 Writes entry.png (1024x1024, <=1 MiB) to $MAKEFUN_OUTPUT_DIR or /output.
@@ -25,7 +25,7 @@ GOLD = (176, 132, 52)
 
 AS_OF = "15:00 UTC"
 DATE_LINE = "THURSDAY, 3 DECEMBER 2026"
-STORY_COUNT = 45
+STORY_COUNT = 50
 
 SERIF = "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf"
 SERIF_B = "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf"
@@ -153,18 +153,31 @@ def panel_kyiv(w, h):
         d.rectangle([wx, wy, wx + 6, wy + 8], fill=(232, 176, 84))
     # fire glow on the mall roof (right of centre), kept inside the panel
     cx, cy = 252, h - 96
+    # warm reflection on the block face just below the flames
+    d.rectangle([cx - 50, cy + 6, cx + 50, cy + 16], fill=(140, 70, 36))
     d.ellipse([cx - 46, cy - 16, cx + 46, cy + 10], fill=(214, 90, 40))
     d.ellipse([cx - 32, cy - 10, cx + 32, cy + 8], fill=(232, 130, 50))
     d.ellipse([cx - 18, cy - 6, cx + 18, cy + 6], fill=(246, 176, 70))
-    # flame tongues on the roof line
-    for fx in (cx - 30, cx - 8, cx + 16):
-        d.polygon([(fx - 7, cy + 2), (fx, cy - 14), (fx + 7, cy + 2)],
-                  fill=(246, 176, 70))
+    d.ellipse([cx - 10, cy - 4, cx + 10, cy + 4], fill=(252, 214, 120))
+    # flame tongues on the roof line: layered orange / yellow / pale core
+    for fx, fh in ((-34, 16), (-18, 22), (-4, 26), (12, 20), (28, 14)):
+        d.polygon([(cx + fx - 7, cy + 2), (cx + fx, cy - fh),
+                   (cx + fx + 7, cy + 2)], fill=(232, 90, 40))
+        d.polygon([(cx + fx - 4, cy + 2), (cx + fx, cy - fh + 6),
+                   (cx + fx + 4, cy + 2)], fill=(246, 176, 70))
+    d.polygon([(cx - 7, cy + 2), (cx - 4, cy - 16), (cx + 3, cy + 2)],
+              fill=(252, 220, 130))
     d.rectangle([cx - 40, cy - 3, cx + 40, cy + 2], fill=(246, 176, 70))
-    # smoke column, top kept at least 10 px below the panel top
-    sx = cx + 6
-    for (sy, sw) in [(cy - 20, 22), (cy - 36, 28), (cy - 50, 34)]:
-        d.ellipse([sx - sw // 2, sy - 10, sx + sw // 2, sy + 10], fill=(120, 118, 114))
+    # smoke column, drifting left as it rises; top kept clear of the panel top
+    for i, (sy, sw, shade) in enumerate(
+            [(cy - 22, 22, (110, 108, 104)), (cy - 36, 28, (128, 126, 122)),
+             (cy - 50, 34, (120, 118, 114)), (cy - 64, 40, (140, 138, 134)),
+             (cy - 76, 44, (150, 148, 144))]):
+        sx = cx + 6 - i * 3
+        d.ellipse([sx - sw // 2, sy - 10, sx + sw // 2, sy + 10], fill=shade)
+    # embers rising in the smoke
+    for (ex, ey) in [(cx - 20, cy - 30), (cx + 14, cy - 44), (cx - 2, cy - 58)]:
+        d.ellipse([ex - 2, ey - 2, ex + 2, ey + 2], fill=(246, 176, 70))
     # caption strip inside the panel
     d.rectangle([0, h - 24, w, h], fill=(0, 0, 0))
     d.text((10, h - 21), "KYIV, 06:50 UTC — SMOKE OVER OBOLON",
@@ -226,27 +239,31 @@ def panel_tanker(w, h):
 
 
 def panel_chart(w, h):
-    """Berkshire line chart rising after the death was announced."""
+    """BRK.B: Tue close $575.96, Wed 9:52 a.m. low $567.13, Wed close higher.
+    Real anchor points; y-axis $567 / $572 / $577. Line starts on the axis."""
     img = Image.new("RGB", (w, h), (248, 246, 238))
     d = ImageDraw.Draw(img)
-    # grid
-    for gy in (14, 26, 38, 50):
+
+    def py(price):
+        return 38 - (price - 566.0) * 30.0 / 11.0
+
+    # grid + y-axis labels
+    for price, gy in ((577, 8), (572, 22), (567, 35)):
         d.line([(34, gy), (w - 8, gy)], fill=(222, 218, 206), width=1)
+        d.text((4, gy - 5), "$%d" % price, font=sans(8), fill=GREY)
     # axes
-    d.line([(34, 8), (34, h - 22)], fill=GREY, width=1)
-    d.line([(34, h - 22), (w - 8, h - 22)], fill=GREY, width=1)
-    # line: flat, dip, rise
-    pts = [(34, 40), (70, 40), (106, 42), (142, 46), (178, 44), (214, 36),
-           (250, 30), (286, 24), (w - 8, 18)]
+    d.line([(34, 8), (34, 38)], fill=GREY, width=1)
+    d.line([(34, 38), (w - 8, 38)], fill=GREY, width=1)
+    # line: Tue close -> Wed low -> Wed close (all inside the plot area)
+    pts = [(34, py(575.96)), (170, py(567.13)), (w - 8, py(576.0))]
     d.line(pts, fill=DARKRED, width=3, joint="curve")
-    for (px, py) in pts[::3]:
-        d.ellipse([px - 3, py - 3, px + 3, py + 3], fill=DARKRED)
-    d.text((38, h - 20), "MON", font=sans(8), fill=GREY)
-    d.text((140, h - 20), "TUE", font=sans(8), fill=GREY)
-    d.text((238, h - 20), "WED", font=sans(8), fill=GREY)
-    d.text((w - 74, 8), "BRK.B +", font=sans(10, bold=True), fill=DARKRED)
-    d.rectangle([0, h - 16, w, h], fill=(0, 0, 0))
-    d.text((8, h - 14), "BERKSHIRE STEADIES AFTER BUFFETT, 96",
+    for (px, pyv) in pts:
+        d.ellipse([px - 3, pyv - 3, px + 3, pyv + 3], fill=DARKRED)
+    d.text((38, h - 20), "TUE", font=sans(8), fill=GREY)
+    d.text((w - 40, h - 20), "WED", font=sans(8), fill=GREY)
+    d.text((w - 78, 2), "BRK.B +", font=sans(10, bold=True), fill=DARKRED)
+    d.rectangle([0, h - 12, w, h], fill=(0, 0, 0))
+    d.text((8, h - 11), "BERKSHIRE DIPS, THEN CLOSES HIGHER",
            font=sans(9, bold=True), fill=(255, 255, 255))
     return img
 
@@ -314,7 +331,7 @@ def draw_row2(d):
         d, 356, 684, y, "BUFFETT — 1930–2026",
         "The Oracle dies at 96",
         ["Berkshire: Buffett died peacefully Tuesday.",
-         "Tributes pour in; shares rise next day.",
+         "Shares dip to $567.13, then close higher.",
          "Succession settled: Abel runs it, Howard chairs it."],
         panel_chart(pw, ph))
     draw_row2_box(
@@ -383,91 +400,147 @@ PINS = [
 
 
 def panel_ship(w, h):
-    """Freighter aground in a storm, tilted on the shore."""
+    """Freighter aground in a storm, tilted on the shore.
+    Coordinates are relative to w/h so the panel works at any size."""
     img = Image.new("RGB", (w, h), (150, 170, 186))
     d = ImageDraw.Draw(img)
-    d.rectangle([0, 0, w, 22], fill=(90, 100, 116))
+    d.rectangle([0, 0, w, int(h * 0.37)], fill=(90, 100, 116))
     # rain streaks
     for rx in range(12, w, 26):
         d.line([(rx, 2), (rx - 6, 20)], fill=(200, 208, 216), width=2)
     # sea
-    d.rectangle([0, 22, w, h], fill=(48, 84, 108))
+    d.rectangle([0, int(h * 0.37), w, h], fill=(48, 84, 108))
     for yy in (30, 38, 46):
         d.line([(0, yy), (w, yy)], fill=(96, 132, 156), width=2)
-    # shore
-    d.polygon([(w - 150, h), (w, h - 26), (w, h)], fill=(120, 104, 78))
+    # shore bottom-right
+    d.polygon([(w - int(w * 0.45), h), (w, h - 26), (w, h)], fill=(120, 104, 78))
     # tilted hull
-    d.polygon([(60, 40), (w - 90, 30), (w - 78, 48), (76, 54)], fill=(20, 24, 30))
-    d.polygon([(60, 40), (w - 90, 30), (w - 86, 36), (66, 44)], fill=(166, 25, 46))
-    d.rectangle([w - 150, 14, w - 128, 32], fill=(232, 232, 226))
-    d.rectangle([w - 138, 6, w - 132, 14], fill=(20, 24, 30))
+    d.polygon([(int(w * 0.18), 40), (int(w * 0.73), 30), (int(w * 0.76), 48),
+               (int(w * 0.23), 54)], fill=(20, 24, 30))
+    d.polygon([(int(w * 0.18), 40), (int(w * 0.73), 30), (int(w * 0.72), 36),
+               (int(w * 0.20), 44)], fill=(166, 25, 46))
+    d.rectangle([int(w * 0.54), 14, int(w * 0.62), 32], fill=(232, 232, 226))
+    d.rectangle([int(w * 0.57), 6, int(w * 0.60), 14], fill=(20, 24, 30))
     d.rectangle([0, h - 14, w, h], fill=(0, 0, 0))
-    d.text((8, h - 12), "ISTANBUL — FREIGHTER DRIVEN ASHORE",
-           font=sans(9, bold=True), fill=(255, 255, 255))
+    d.text((8, h - 12), "FREIGHTER AGROUND", font=sans(8, bold=True),
+           fill=(255, 255, 255))
     return img
 
 
 def panel_football(w, h):
-    """A football on a striped pitch."""
+    """A football on a striped pitch.
+    Coordinates are relative to w/h so the panel works at any size."""
     img = Image.new("RGB", (w, h), (34, 110, 52))
     d = ImageDraw.Draw(img)
     for i in range(6):
         if i % 2 == 0:
             d.rectangle([i * w // 6, 0, (i + 1) * w // 6, h], fill=(40, 126, 62))
-    d.ellipse([w // 2 - 130, -70, w // 2 + 130, 60], outline=(255, 255, 255), width=2)
+    d.ellipse([w // 2 - 60, -50, w // 2 + 60, 30], outline=(255, 255, 255), width=2)
     d.line([(0, h - 18), (w, h - 18)], fill=(255, 255, 255), width=2)
     # ball
-    bx, by, br = w // 2 + 60, h // 2 - 2, 20
+    bx, by, br = w // 2 + 40, h // 2 - 2, 14
     d.ellipse([bx - br, by - br, bx + br, by + br], fill=(250, 250, 244),
               outline=(20, 20, 20), width=2)
-    d.polygon([(bx, by - 8), (bx + 8, by - 2), (bx + 5, by + 7), (bx - 5, by + 7),
-               (bx - 8, by - 2)], fill=(20, 20, 20))
+    d.polygon([(bx, by - 6), (bx + 6, by - 2), (bx + 4, by + 5), (bx - 4, by + 5),
+               (bx - 6, by - 2)], fill=(20, 20, 20))
     d.rectangle([0, h - 14, w, h], fill=(0, 0, 0))
-    d.text((8, h - 12), "SPORT — BARNES SINKS UNITED 2–1",
-           font=sans(9, bold=True), fill=(255, 255, 255))
+    d.text((8, h - 12), "BARNES SINKS UNITED", font=sans(8, bold=True),
+           fill=(255, 255, 255))
+    return img
+
+
+def panel_capitol(w, h):
+    """US Capitol dome in Washington (Epstein bill / Supreme Court)."""
+    img = Image.new("RGB", (w, h), (196, 208, 220))
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, w, h - 14], fill=(220, 226, 232))
+    d.ellipse([w - 40, 4, w - 18, 26], fill=(240, 210, 120))
+    cx = w // 2
+    # dome
+    d.polygon([(cx - 30, 26), (cx - 18, 12), (cx - 8, 8), (cx + 8, 8),
+               (cx + 18, 12), (cx + 30, 26)], fill=(232, 232, 226))
+    d.rectangle([cx - 2, 2, cx + 2, 8], fill=(24, 62, 110))
+    # entablature + columns + base
+    d.rectangle([cx - 32, 26, cx + 32, 30], fill=(210, 210, 204))
+    for i in range(5):
+        x = cx - 28 + i * 13
+        d.rectangle([x, 30, x + 5, 42], fill=(240, 240, 234))
+    d.rectangle([cx - 34, 42, cx + 34, 46], fill=(200, 200, 194))
+    d.rectangle([0, h - 14, w, h], fill=(0, 0, 0))
+    d.text((8, h - 12), "EPSTEIN BILL PASSES", font=sans(8, bold=True),
+           fill=(255, 255, 255))
+    return img
+
+
+def panel_satellite(w, h):
+    """Satellite above Earth (China space-weapons test)."""
+    img = Image.new("RGB", (w, h), (10, 16, 32))
+    d = ImageDraw.Draw(img)
+    # stars
+    for (sx, sy) in [(12, 6), (34, 12), (58, 4), (96, 10), (120, 5), (146, 12),
+                     (20, 22), (70, 18), (110, 24), (152, 20)]:
+        d.ellipse([sx, sy, sx + 2, sy + 2], fill=(255, 255, 255))
+    # Earth curve at the bottom
+    d.ellipse([-40, h - 26, w + 40, h + 30], fill=(36, 90, 140))
+    d.ellipse([-40, h - 26, w + 40, h + 30], outline=(120, 180, 220), width=2)
+    # satellite body + solar panels
+    d.polygon([(w // 2 - 52, 22), (w // 2 - 52, 30), (w // 2 - 22, 30),
+               (w // 2 - 22, 22)], fill=(52, 96, 160))
+    d.rectangle([w // 2 - 22, 20, w // 2 + 8, 32], fill=(180, 184, 188))
+    d.polygon([(w // 2 + 8, 22), (w // 2 + 8, 30), (w // 2 + 52, 30),
+               (w // 2 + 52, 22)], fill=(52, 96, 160))
+    d.rectangle([w // 2 - 6, 14, w // 2 - 2, 20], fill=(200, 200, 200))
+    d.rectangle([0, h - 14, w, h], fill=(0, 0, 0))
+    d.text((8, h - 12), "CHINA TESTS SPACE WEAPON", font=sans(8, bold=True),
+           fill=(255, 255, 255))
     return img
 
 
 def draw_map_strip(d):
-    y = 456
+    y = 452
     d.text((20, y), "WHERE IT HAPPENED — 8 PLACES ON THE MAP",
            font=sans(12, bold=True), fill=INK)
     f = sans(9)
     note = "SCHEMATIC MAP — NOT TO SCALE"
     d.text((W - 20 - d.textlength(note, font=f), y + 2), note, font=f, fill=GREY)
-    my0, my1 = 478, 566
-    mx0, mx1 = 20, 640
-    mw, mh = mx1 - mx0, my1 - my0
+    mw, mh = 620, 112
+    mx0, my0 = 20, 470
 
     def proj(lon, lat):
-        px = mx0 + (lon + 180.0) / 360.0 * mw
-        py = my0 + (75.0 - lat) / 130.0 * mh
+        px = (lon + 180.0) / 360.0 * mw
+        py = (65.0 - lat) / 110.0 * mh
         return (px, py)
 
-    d.rectangle([mx0, my0, mx1, my1], fill=SEA, outline=RULE, width=1)
+    # draw the map on its own layer so continent edges clip cleanly
+    mmap = Image.new("RGB", (mw, mh), SEA)
+    md = ImageDraw.Draw(mmap)
     for poly in CONTINENTS:
-        d.polygon([proj(lon, lat) for lon, lat in poly], fill=LAND,
-                  outline=(160, 150, 120))
+        md.polygon([proj(lon, lat) for lon, lat in poly], fill=LAND,
+                   outline=(160, 150, 120))
     # pins (small offsets separate the Kyiv / Istanbul / Gaza cluster)
-    pin_dxdy = {"1": (0, -8), "4": (10, 12), "5": (-12, 8)}
+    pin_dxdy = {"1": (0, -5), "4": (10, 12), "5": (-12, 8)}
     for num, lon, lat, _label in PINS:
         px, py = proj(lon, lat)
         dx, dy = pin_dxdy.get(num, (0, 0))
         px, py = px + dx, py + dy
-        d.ellipse([px - 9, py - 9, px + 9, py + 9], fill=RED, outline=(255, 255, 255),
-                  width=2)
+        md.ellipse([px - 9, py - 9, px + 9, py + 9], fill=RED, outline=(255, 255, 255),
+                   width=2)
         nf = sans(9, bold=True)
-        tw = d.textlength(num, font=nf)
-        d.text((px - tw / 2, py - 7), num, font=nf, fill=(255, 255, 255))
+        tw = md.textlength(num, font=nf)
+        md.text((px - tw / 2, py - 7), num, font=nf, fill=(255, 255, 255))
+    d._image.paste(mmap, (mx0, my0))
+    d.rectangle([mx0, my0, mx0 + mw, my0 + mh], outline=RULE, width=1)
     # legend: two lines under the map
     lf = sans(10)
     line1 = "  ".join("%s %s" % (n, lab) for n, _lo, _la, lab in PINS[:4])
     line2 = "  ".join("%s %s" % (n, lab) for n, _lo, _la, lab in PINS[4:])
-    d.text((20, 572), line1, font=lf, fill=INK)
-    d.text((20, 588), line2, font=lf, fill=INK)
-    # right column panels
-    d._image.paste(panel_ship(332, 60), (672, 476))
-    d._image.paste(panel_football(332, 60), (672, 540))
+    d.text((20, 586), line1, font=lf, fill=INK)
+    d.text((20, 600), line2, font=lf, fill=INK)
+    # right column: 2x2 grid of small panels
+    d._image.paste(panel_ship(164, 60), (672, 470))
+    d._image.paste(panel_capitol(164, 60), (840, 470))
+    d._image.paste(panel_football(164, 60), (672, 534))
+    d._image.paste(panel_satellite(164, 60), (840, 534))
 
 
 # ---------------------------------------------------------------- timeline
@@ -483,10 +556,10 @@ TIMELINE = [
 
 
 def draw_timeline(d):
-    y = 612
+    y = 618
     d.text((20, y), "THE DAY IN UTC — WHEN THE NEWS BROKE",
            font=sans(12, bold=True), fill=INK)
-    ly = y + 34
+    ly = y + 40
     hline(d, 40, W - 40, ly, fill=RULE, width=2)
     n = len(TIMELINE)
     xs = [60 + i * (880.0 / (n - 1)) for i in range(n)]
@@ -510,6 +583,7 @@ REGIONS = [
         "UN urges end to Israel presence",
         "Eisenkot set to unseat Netanyahu",
         "Syria embassy reopens in Ankara",
+        "Le Pen vows to un-recognise Palestine",
     ]),
     ("ASIA-PACIFIC", [
         "Kim ends first state visit to China",
@@ -533,6 +607,7 @@ REGIONS = [
         "100+ feared dead off Mauritania",
         "500+ on trial in El Salvador",
         "Canada systems offline after hack",
+        "Virginia hiring lapses leave staff unscreened",
     ]),
     ("TECH & MARKETS", [
         "Google launches Gemini 4 Live",
@@ -540,6 +615,7 @@ REGIONS = [
         "Bitcoin falls to two-year low",
         "Salesforce outlook disappoints",
         "US orders patch of server flaw",
+        "UK probes AI cyberattack on pensions dept",
     ]),
     ("SPORT & CULTURE", [
         "Barnes double sinks Man Utd 2–1",
@@ -547,6 +623,7 @@ REGIONS = [
         "Chelsea stun Palace in stoppage time",
         "Bad Bunny tops Wrapped a 5th time",
         "No police cover for Harry, Meghan",
+        "Haaland's 100th home goal in City win",
     ]),
 ]
 
@@ -555,6 +632,7 @@ TICKER = [
     "Russian spy plane intercepted off Poland",
     "Army review: radars missed Kuwait drone attack",
     "UK bans smart glasses in Parliament",
+    "Germany summons Russia envoy over Kyiv",
 ]
 
 
@@ -569,8 +647,8 @@ def draw_region_box(d, x0, y0, w, h, title, items):
         fit_check(d, title, len(lines), 2)
         for ln in lines:
             d.text((x0 + 8, yy), ln, font=fb, fill=INK)
-            yy += 13
-        yy += 2
+            yy += 12
+        yy += 1
     return yy
 
 
@@ -592,8 +670,8 @@ def draw_ticker(d):
     d.rectangle([20, y0, W - 20, 1000], fill=(0, 0, 0))
     d.text((32, y0 + 8), "TICKER", font=sans(12, bold=True), fill=(232, 60, 90))
     tf = sans(11)
-    line1 = "   •   ".join(TICKER[:2])
-    line2 = "   •   ".join(TICKER[2:])
+    line1 = "   •   ".join(TICKER[:3])
+    line2 = "   •   ".join(TICKER[3:])
     d.text((32, y0 + 26), line1, font=tf, fill=(255, 255, 255))
     d.text((32, y0 + 44), line2, font=tf, fill=(255, 255, 255))
 
