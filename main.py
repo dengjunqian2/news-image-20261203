@@ -1,43 +1,25 @@
-#!/usr/bin/env python3
-"""Entry for make.fun bounty "Sum up 3 December's world news in one image"
-(news-image-20261203).
+"""Copy the built front page to the grading output directory.
 
-The image is a 1024x1024 newspaper front page built with Pillow at build
-time (see tools/build_image.py) from headlines verified against live
-reporting on 3 December 2026: Warren Buffett dies at 96; Russian strikes
-kill 24 across Ukraine and damage the German embassy in Kyiv; Xi and Kim
-draw closer; the US Senate passes the Epstein files bill; the US clears
-military aid to Syria; Ford recalls 704,000 vehicles.
-
-This program is deliberately stdlib-only: it copies the finished image the
-repository holds to the output directory, byte for byte. No network, no
-fonts and no third-party packages are needed at grading time, so the two
-runs the harness performs always write identical bytes.
-
-Output: <MAKEFUN_OUTPUT_DIR or /output>/entry.png (1024x1024 PNG, <1 MiB).
+Reads entry.png from the directory this file lives in and writes it to
+$MAKEFUN_OUTPUT_DIR/entry.png (default /output/entry.png). Pure standard
+library, byte-for-byte copy, so two runs always produce identical output.
 """
-
 import os
 import shutil
-import sys
-
-HERE = os.path.dirname(os.path.abspath(__file__))
-SOURCE = os.path.join(HERE, "entry.png")
+from pathlib import Path
 
 
 def main():
+    here = Path(__file__).resolve().parent
+    src = here / "entry.png"
+    if not src.is_file():
+        raise SystemExit("entry.png not found next to main.py")
     out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
-    os.makedirs(out_dir, exist_ok=True)
-    target = os.path.join(out_dir, "entry.png")
-    # Byte-for-byte copy: the two grading runs must produce identical output.
-    shutil.copyfile(SOURCE, target)
-    size = os.path.getsize(target)
-    print("wrote", target, size, "bytes")
-    if size > 1024 * 1024:
-        print("error: entry.png exceeds the 1 MiB cap", file=sys.stderr)
-        return 1
-    return 0
+    out = Path(out_dir) / "entry.png"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(src, out)
+    print("Wrote %s (%d bytes)" % (out, out.stat().st_size))
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    main()
