@@ -15,3 +15,5 @@ MAKEFUN_OUTPUT_DIR=out python3 main.py
 
 It writes `out/entry.png` — 1024×1024, deterministic (two runs are
 byte-identical). See https://make.fun/bounty/news-image-20261203
+
+See [the bounty page](https://make.fun/bounty/news-image-20261203).
